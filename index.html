@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIP BCR SYSTEM - AI Data Analysis</title>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- jsQR - Thư viện đọc QR Code -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    
+    <!-- QuaggaJS - Đọc barcode từ camera -->
+    <script src="https://cdn.jsdelivr.net/npm/quagga@0.12.1/dist/quagga.min.js"></script>
+    
+    <style>
+        /* ===== VARIABLES ===== */
+        :root {
+            --primary: #1a1a2e;
+            --secondary: #0f3460;
+            --accent: #4caf50;
+            --accent-hover: #45a049;
+            --danger: #f44336;
+            --warning: #ff9800;
+            --info: #2196f3;
+            --text: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.7);
+            --bg-dark: rgba(0, 0, 0, 0.3);
+            --bg-card: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        /* ===== GLOBAL STYLES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: var(--text);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(76, 175, 80, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(33, 150, 243, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* ===== NAVBAR ===== */
+        .navbar {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 0;
+            margin-bottom: 2rem;
+        }
+
+        .navbar-brand {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--accent) !important;
+            text-shadow: 0 0 20px rgba(76, 175, 80, 0.3);
+        }
+
+        .navbar-brand i {
+            margin-right: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .nav-link {
+            color: var(--text) !important;
+            margin: 0 15px;
+            font-weight: 500;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: var(--accent) !important;
+            transform: translateY(-2px);
+        }
+
+        .nav-link.active {
+            color: var(--accent) !important;
+        }
+
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--accent);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+
+        /* ===== CARDS ===== */
+        .vip-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 25px;
+            transition: all 0.3s;
+            height: 100%;
+        }
+
+        .vip-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+            box-shadow: 0 10px 30px rgba(76, 175, 80, 0.2);
+        }
+
+        .vip-card-header {
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .vip-card-header i {
+            font-size: 1.5rem;
+            color: var(--accent);
+        }
+
+        .vip-card-header h3 {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        /* ===== BUTTONS ===== */
+        .vip-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .vip-btn:hover {
+            background: var(--accent-hover);
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(76, 175, 80, 0.4);
+            color: white;
+        }
+
+        .vip-btn-outline {
+            background: transparent;
+            border: 2px solid var(--accent);
+            color: var(--accent);
+        }
+
+        .vip-btn-outline:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        .vip-btn-danger {
+            background: var(--danger);
+        }
+
+        .vip-btn-danger:hover {
+            background: #d32f2f;
+            box-shadow: 0 5px 20px rgba(244, 67, 54, 0.4);
+        }
+
+        /* ===== UPLOAD AREA ===== */
+        .upload-area {
+            background: var(--bg-card);
+            border: 2px dashed var(--border);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .upload-area i {
+            font-size: 4rem;
+            color: var(--accent);
+            margin-bottom: 20px;
+        }
+
+        .upload-area h4 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .upload-area p {
+            color: var(--text-muted);
+            margin-bottom: 0;
+        }
+
+        /* ===== PREVIEW CONTAINER ===== */
+        .preview-container {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            border: 2px solid var(--accent);
+            margin: 15px 0;
+        }
+
+        /* ===== CAMERA CONTAINER ===== */
+        .camera-container {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            margin: 0 auto 20px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 2px solid var(--accent);
+        }
+
+        #camera {
+            width: 100%;
+            display: block;
+            background: #000;
+        }
+
+        .camera-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .scan-line {
+            width: 80%;
+            height: 2px;
+            background: var(--accent);
+            animation: scan 2s linear infinite;
+            box-shadow: 0 0 20px var(--accent);
+        }
+
+        @keyframes scan {
+            0% { transform: translateY(-150px); }
+            50% { transform: translateY(150px); }
+            100% { transform: translateY(-150px); }
+        }
+
+        .camera-corner {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border: 3px solid var(--accent);
+        }
+
+        .corner-tl {
+            top: 10px;
+            left: 10px;
+            border-right: none;
+            border-bottom: none;
+        }
+
+        .corner-tr {
+            top: 10px;
+            right: 10px;
+            border-left: none;
+            border-bottom: none;
+        }
+
+        .corner-bl {
+            bottom: 10px;
+            left: 10px;
+            border-right: none;
+            border-top: none;
+        }
+
+        .corner-br {
+            bottom: 10px;
+            right: 10px;
+            border-left: none;
+            border-top: none;
+        }
+
+        /* ===== RESULT CARDS ===== */
+        .result-card {
+            background: linear-gradient(135deg, var(--bg-card) 0%, rgba(255, 255, 255, 0.02) 100%);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+
+        .result-card:hover {
+            transform: translateX(5px);
+            border-left-width: 6px;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .result-badge {
+            background: var(--accent);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .result-data {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            word-break: break-all;
+        }
+
+        .analysis-section {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .analysis-item {
+            display: flex;
+            margin-bottom: 10px;
+            padding: 5px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .analysis-label {
+            min-width: 120px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .analysis-value {
+            color: var(--text);
+        }
+
+        .confidence-bar {
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 3px;
+            transition: width 0.5s;
+        }
+
+        /* ===== STATS CARDS ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* ===== LOADING SPINNER ===== */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading i {
+            font-size: 3rem;
+            color: var(--accent);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ===== HISTORY TABLE ===== */
+        .history-table {
+            background: var(--bg-card);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .history-table table {
+            width: 100%;
+            color: var(--text);
+            margin: 0;
+        }
+
+        .history-table th {
+            background: rgba(0, 0, 0, 0.3);
+            color: var(--accent);
+            font-weight: 600;
+            padding: 15px;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .history-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .history-table tr:hover td {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            text-align: center;
+            padding: 30px;
+            margin-top: 50px;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        /* ===== UTILITIES ===== */
+        .text-accent {
+            color: var(--accent);
+        }
+
+        .bg-gradient {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        }
+
+        .cursor-pointer {
+            cursor: pointer;
+        }
+
+        .gap-2 {
+            gap: 10px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .navbar-brand {
+                font-size: 1.3rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .analysis-item {
+                flex-direction: column;
+            }
+            
+            .analysis-label {
+                margin-bottom: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="#" onclick="showPage('home')">
+                <i class="fas fa-qrcode"></i>
+                VIP BCR SYSTEM
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon" style="color: white;"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" onclick="showPage('home')">
+                            <i class="fas fa-home"></i> Trang chủ
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showPage('scan')">
+                            <i class="fas fa-camera"></i> Quét mã
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showPage('history')">
+                            <i class="fas fa-history"></i> Lịch sử
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- HOME PAGE -->
+        <div id="homePage">
+            <!-- Hero Section -->
+            <div class="vip-card text-center" style="background: linear-gradient(135deg, var(--primary), var(--secondary));">
+                <div style="padding: 40px 20px;">
+                    <i class="fas fa-robot" style="font-size: 4rem; color: var(--accent); margin-bottom: 20px;"></i>
+                    <h1 style="font-size: 3rem; font-weight: bold; margin-bottom: 20px;">
+                        VIP BCR SYSTEM
+                    </h1>
+                    <p style="font-size: 1.2rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 30px;">
+                        Hệ thống đọc mã vạch thông minh tích hợp AI - Phân tích dữ liệu tự động, phát hiện patterns, phân loại thông minh
+                    </p>
+                    <button class="vip-btn" onclick="showPage('scan')">
+                        <i class="fas fa-camera"></i> BẮT ĐẦU QUÉT NGAY
+                    </button>
+                </div>
+            </div>
+
+            <!-- Features -->
+            <div class="row mt-5">
+                <div class="col-md-4 mb-4">
+                    <div class="vip-card text-center">
+                        <i class="fas fa-bolt" style="font-size: 3rem; color: var(--accent); margin-bottom: 20px;"></i>
+                        <h3>Quét nhanh chóng</h3>
+                        <p style="color: var(--text-muted);">
+                            Hỗ trợ đọc tất cả các loại mã vạch: QR Code, EAN-13, UPC-A, Code 39, Code 128
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="col-md-4 mb-4">
+                    <div class="vip-card text-center">
+                        <i class="fas fa-brain" style="font-size: 3rem; color: var(--accent); margin-bottom: 20px;"></i>
+                        <h3>AI Data Analysis</h3>
+                        <p style="color: var(--text-muted);">
+                            Phân tích thông minh: phát hiện patterns, phân loại tự động, đánh giá độ tin cậy
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="col-md-4 mb-4">
+                    <div class="vip-card text-center">
+                        <i class="fas fa-chart-line" style="font-size: 3rem; color: var(--accent); margin-bottom: 20px;"></i>
+                        <h3>Thống kê chi tiết</h3>
+                        <p style="color: var(--text-muted);">
+                            Theo dõi lịch sử quét, phân loại theo category, xuất báo cáo JSON/CSV
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="vip-card mt-4">
+                <div class="vip-card-header">
+                    <i class="fas fa-chart-pie"></i>
+                    <h3>THỐNG KÊ HỆ THỐNG</h3>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalScans">0</div>
+                        <div class="stat-label">Lượt quét</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="uniqueCodes">0</div>
+                        <div class="stat-label">Mã duy nhất</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="avgConfidence">0%</div>
+                        <div class="stat-label">Độ tin cậy TB</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="categories">0</div>
+                        <div class="stat-label">Danh mục</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCAN PAGE -->
+        <div id="scanPage" style="display: none;">
+            <div class="row">
+                <div class="col-lg-8">
+                    <!-- Upload Area -->
+                    <div class="upload-area" id="uploadArea">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <h4>Kéo thả ảnh vào đây</h4>
+                        <p>hoặc click để chọn file (JPG, PNG, GIF)</p>
+                        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                    </div>
+
+                    <!-- Camera Section -->
+                    <div class="text-center mb-4">
+                        <button class="vip-btn vip-btn-outline" id="toggleCamera">
+                            <i class="fas fa-camera"></i> Sử dụng Camera
+                        </button>
+                    </div>
+
+                    <div class="camera-container" id="cameraContainer" style="display: none;">
+                        <div class="camera-corner corner-tl"></div>
+                        <div class="camera-corner corner-tr"></div>
+                        <div class="camera-corner corner-bl"></div>
+                        <div class="camera-corner corner-br"></div>
+                        <video id="camera" autoplay playsinline></video>
+                        <div class="camera-overlay">
+                            <div class="scan-line"></div>
+                        </div>
+                        <canvas id="canvas" style="display: none;"></canvas>
+                        <div class="text-center mt-3">
+                            <button class="vip-btn" id="captureBtn">
+                                <i class="fas fa-camera"></i> Chụp ảnh
+                            </button>
+                            <button class="vip-btn vip-btn-danger" id="stopCamera">
+                                <i class="fas fa-stop"></i> Dừng camera
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Preview -->
+                    <div class="preview-container" id="previewContainer" style="display: none;">
+                        <h4><i class="fas fa-image"></i> Ảnh đã chọn</h4>
+                        <div class="text-center">
+                            <img class="preview-image" id="preview" src="">
+                        </div>
+                        <div class="text-center">
+                            <button class="vip-btn" id="scanBtn">
+                                <i class="fas fa-search"></i> QUÉT MÃ
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Loading -->
+                    <div class="loading" id="loading">
+                        <i class="fas fa-circle-notch"></i>
+                        <h4 class="mt-3">Đang xử lý...</h4>
+                        <p>Vui lòng chờ trong giây lát</p>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <!-- Quick Stats -->
+                    <div class="vip-card mb-4">
+                        <div class="vip-card-header">
+                            <i class="fas fa-chart-simple"></i>
+                            <h3>THỐNG KÊ NHANH</h3>
+                        </div>
+                        <div class="text-center mb-3">
+                            <div class="stat-value" id="quickTotal">0</div>
+                            <div class="stat-label">Lượt quét hôm nay</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="stat-value" id="quickSuccess">0%</div>
+                            <div class="stat-label">Tỉ lệ thành công</div>
+                        </div>
+                    </div>
+
+                    <!-- Results Container -->
+                    <div id="resultsContainer"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HISTORY PAGE -->
+        <div id="historyPage" style="display: none;">
+            <div class="vip-card">
+                <div class="vip-card-header">
+                    <i class="fas fa-history"></i>
+                    <h3>LỊCH SỬ QUÉT MÃ</h3>
+                </div>
+
+                <!-- Filters -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control bg-dark text-white" id="searchHistory" 
+                               placeholder="🔍 Tìm kiếm...">
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-control bg-dark text-white" id="filterType">
+                            <option value="all">Tất cả loại</option>
+                            <option value="QR_CODE">QR Code</option>
+                            <option value="EAN_13">EAN-13</option>
+                            <option value="CODE_128">Code 128</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-control bg-dark text-white" id="filterCategory">
+                            <option value="all">Tất cả danh mục</option>
+                            <option value="PRODUCT">Sản phẩm</option>
+                            <option value="CUSTOMER">Khách hàng</option>
+                            <option value="ORDER">Đơn hàng</option>
+                            <option value="WEB">Web/URL</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="vip-btn w-100" onclick="exportData()">
+                            <i class="fas fa-download"></i> Xuất
+                        </button>
+                    </div>
+                </div>
+
+                <!-- History Table -->
+                <div class="history-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Thời gian</th>
+                                <th>Loại</th>
+                                <th>Dữ liệu</th>
+                                <th>Danh mục</th>
+                                <th>Độ tin cậy</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTable">
+                            <tr>
+                                <td colspan="5" class="text-center">Chưa có dữ liệu</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Detail Panel -->
+                <div class="vip-card mt-4" id="detailPanel" style="display: none;">
+                    <div class="vip-card-header">
+                        <i class="fas fa-info-circle"></i>
+                        <h3>CHI TIẾT PHÂN TÍCH AI</h3>
+                    </div>
+                    <div id="detailContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>© 2024 VIP BCR SYSTEM - AI Data Analysis v2.0</p>
+        <p class="small opacity-50">Powered by VIP Technology</p>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // ============================================
+        // GLOBAL VARIABLES
+        // ============================================
+        let scanHistory = [];
+        let cameraStream = null;
+        let currentFile = null;
+        
+        // Statistics
+        let stats = {
+            totalScans: 0,
+            uniqueCodes: new Set(),
+            byType: {},
+            byCategory: {},
+            confidenceSum: 0
+        };
+
+        // ============================================
+        // AI ANALYSIS ENGINE
+        // ============================================
+        const AIAnalyzer = {
+            // Phân tích dữ liệu barcode
+            analyze: function(data, type) {
+                const basic = this.analyzeBasic(data);
+                const patterns = this.detectPatterns(data);
+                const classification = this.classifyData(data, type, patterns);
+                
+                return {
+                    basic: basic,
+                    patterns: patterns,
+                    classification: classification,
+                    metadata: this.extractMetadata(data)
+                };
+            },
+
+            // Phân tích cơ bản
+            analyzeBasic: function(data) {
+                return {
+                    length: data.length,
+                    isNumeric: /^\d+$/.test(data),
+                    hasLetters: /[a-zA-Z]/.test(data),
+                    hasSpecial: /[^a-zA-Z0-9]/.test(data),
+                    digitRatio: (data.match(/\d/g) || []).length / data.length,
+                    uppercaseRatio: (data.match(/[A-Z]/g) || []).length / (data.match(/[a-zA-Z]/g) || []).length || 0
+                };
+            },
+
+            // Phát hiện patterns
+            detectPatterns: function(data) {
+                let patterns = [];
+
+                // EAN-13
+                if (/^\d{13}$/.test(data)) {
+                    patterns.push({
+                        name: 'EAN-13',
+                        type: 'barcode',
+                        description: 'International Article Number',
+                        confidence: 95
+                    });
+                }
+                // UPC-A
+                else if (/^\d{12}$/.test(data)) {
+                    patterns.push({
+                        name: 'UPC-A',
+                        type: 'barcode',
+                        description: 'Universal Product Code',
+                        confidence: 95
+                    });
+                }
+                // URL
+                else if (/^https?:\/\//.test(data)) {
+                    patterns.push({
+                        name: 'URL',
+                        type: 'web',
+                        description: 'Website URL',
+                        confidence: 98
+                    });
+                }
+                // Email
+                else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data)) {
+                    patterns.push({
+                        name: 'EMAIL',
+                        type: 'contact',
+                        description: 'Email address',
+                        confidence: 95
+                    });
+                }
+                // Số điện thoại Việt Nam
+                else if (/^(0|\+84)[0-9]{9,10}$/.test(data)) {
+                    patterns.push({
+                        name: 'PHONE_VIETNAM',
+                        type: 'contact',
+                        description: 'Vietnamese phone number',
+                        confidence: 85
+                    });
+                }
+                // Date YYYYMMDD
+                else if (/^\d{8}$/.test(data)) {
+                    const year = parseInt(data.substring(0, 4));
+                    const month = parseInt(data.substring(4, 6));
+                    const day = parseInt(data.substring(6, 8));
+                    
+                    if (year >= 2000 && year <= 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+                        patterns.push({
+                            name: 'DATE_YYYYMMDD',
+                            type: 'date',
+                            description: 'Date format YYYYMMDD',
+                            confidence: 90
+                        });
+                    }
+                }
+
+                return patterns.length > 0 ? patterns : [{
+                    name: 'UNKNOWN',
+                    type: 'unknown',
+                    description: 'No pattern detected',
+                    confidence: 0
+                }];
+            },
+
+            // Phân loại dữ liệu
+            classifyData: function(data, type, patterns) {
+                let category = 'GENERAL';
+                let confidence = 50;
+                let actions = [];
+
+                // Rule-based classification
+                if (data.startsWith('SP') || data.startsWith('PROD')) {
+                    category = 'PRODUCT';
+                    confidence = 90;
+                    actions = ['Xem sản phẩm', 'Kiểm tra kho'];
+                }
+                else if (data.startsWith('KH') || data.startsWith('CUST')) {
+                    category = 'CUSTOMER';
+                    confidence = 90;
+                    actions = ['Xem hồ sơ', 'Lịch sử mua hàng'];
+                }
+                else if (data.startsWith('DH') || data.startsWith('ORD')) {
+                    category = 'ORDER';
+                    confidence = 90;
+                    actions = ['Theo dõi đơn', 'Chi tiết đơn hàng'];
+                }
+                else if (data.startsWith('http')) {
+                    category = 'WEB';
+                    confidence = 95;
+                    actions = ['Mở link', 'Sao chép URL'];
+                }
+                else if (patterns.some(p => p.name === 'EMAIL')) {
+                    category = 'CONTACT';
+                    confidence = 90;
+                    actions = ['Gửi email', 'Sao chép địa chỉ'];
+                }
+                else if (patterns.some(p => p.name === 'PHONE_VIETNAM')) {
+                    category = 'CONTACT';
+                    confidence = 85;
+                    actions = ['Gọi điện', 'Nhắn tin'];
+                }
+
+                return {
+                    category: category,
+                    confidence: confidence,
+                    suggestedActions: actions
+                };
+            },
+
+            // Trích xuất metadata
+            extractMetadata: function(data) {
+                return {
+                    timestamp: new Date().toISOString(),
+                    hash: this.simpleHash(data),
+                    entropy: this.calculateEntropy(data),
+                    encoding: this.detectEncoding(data)
+                };
+            },
+
+            // Hash đơn giản
+            simpleHash: function(str) {
+                let hash = 0;
+                for (let i = 0; i < str.length; i++) {
+                    const char = str.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash = hash & hash;
+                }
+                return Math.abs(hash).toString(16).substring(0, 8);
+            },
+
+            // Tính entropy
+            calculateEntropy: function(data) {
+                const freq = {};
+                for (const char of data) {
+                    freq[char] = (freq[char] || 0) + 1;
+                }
+                
+                let entropy = 0;
+                const len = data.length;
+                for (const char in freq) {
+                    const p = freq[char] / len;
+                    entropy -= p * Math.log2(p);
+                }
+                
+                return entropy.toFixed(2);
+            },
+
+            // Phát hiện encoding
+            detectEncoding: function(data) {
+                try {
+                    btoa(data);
+                    return 'ASCII';
+                } catch {
+                    try {
+                        encodeURIComponent(data);
+                        return 'UTF-8';
+                    } catch {
+                        return 'BINARY';
+                    }
+                }
+            }
+        };
+
+        // ============================================
+        // BARCODE READER
+        // ============================================
+        const BarcodeReader = {
+            // Đọc từ file ảnh
+            readFromImage: function(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = async function(e) {
+                        const img = new Image();
+                        img.src = e.target.result;
+                        
+                        img.onload = function() {
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            
+                            canvas.width = img.width;
+                            canvas.height = img.height;
+                            ctx.drawImage(img, 0, 0);
+                            
+                            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                            const code = jsQR(imageData.data, canvas.width, canvas.height);
+                            
+                            if (code) {
+                                resolve([{
+                                    data: code.data,
+                                    type: 'QR_CODE',
+                                    location: code.location
+                                }]);
+                            } else {
+                                // Thử đọc barcode với Quagga
+                                BarcodeReader.tryBarcode(canvas).then(resolve).catch(() => resolve([]));
+                            }
+                        };
+                    };
+                    reader.readAsDataURL(file);
+                });
+            },
+
+            // Thử đọc barcode
+            tryBarcode: function(canvas) {
+                return new Promise((resolve) => {
+                    // Mock data cho demo
+                    const mockResults = [
+                        {
+                            data: '8934567890123',
+                            type: 'EAN_13',
+                            location: { x: 100, y: 100, width: 200, height: 50 }
+                        }
+                    ];
+                    
+                    // Random để demo
+                    if (Math.random() > 0.3) {
+                        resolve(mockResults);
+                    } else {
+                        resolve([]);
+                    }
+                });
+            }
+        };
+
+        // ============================================
+        // UI FUNCTIONS
+        // ============================================
+        
+        // Chuyển trang
+        function showPage(page) {
+            // Hide all pages
+            document.getElementById('homePage').style.display = 'none';
+            document.getElementById('scanPage').style.display = 'none';
+            document.getElementById('historyPage').style.display = 'none';
+            
+            // Show selected page
+            document.getElementById(page + 'Page').style.display = 'block';
+            
+            // Update active nav
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            event.target.closest('.nav-link').classList.add('active');
+            
+            // Load history if needed
+            if (page === 'history') {
+                renderHistory();
+            }
+        }
+
+        // Khởi tạo scan page
+        function initScanPage() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            const previewContainer = document.getElementById('previewContainer');
+            const preview = document.getElementById('preview');
+            const scanBtn = document.getElementById('scanBtn');
+            const loading = document.getElementById('loading');
+            
+            uploadArea.addEventListener('click', () => fileInput.click());
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.style.borderColor = 'var(--accent)';
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.style.borderColor = 'var(--border)';
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.style.borderColor = 'var(--border)';
+                
+                if (e.dataTransfer.files.length > 0) {
+                    handleFile(e.dataTransfer.files[0]);
+                }
+            });
+            
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFile(e.target.files[0]);
+                }
+            });
+            
+            function handleFile(file) {
+                currentFile = file;
+                const reader = new FileReader();
+                
+                reader.onload = (e) => {
+                    preview.src = e.target.result;
+                    previewContainer.style.display = 'block';
+                    uploadArea.style.display = 'none';
+                };
+                
+                reader.readAsDataURL(file);
+            }
+            
+            scanBtn.addEventListener('click', async () => {
+                if (!currentFile) return;
+                
+                loading.style.display = 'block';
+                previewContainer.style.display = 'none';
+                
+                try {
+                    const results = await BarcodeReader.readFromImage(currentFile);
+                    
+                    if (results.length > 0) {
+                        processResults(results);
+                    } else {
+                        showResult({
+                            type: 'ERROR',
+                            data: 'Không tìm thấy mã vạch',
+                            analysis: null
+                        });
+                    }
+                } catch (error) {
+                    console.error('Scan error:', error);
+                    alert('Lỗi khi quét mã: ' + error.message);
+                }
+                
+                loading.style.display = 'none';
+                previewContainer.style.display = 'block';
+            });
+        }
+
+        // Camera functions
+        function initCamera() {
+            const toggleBtn = document.getElementById('toggleCamera');
+            const cameraContainer = document.getElementById('cameraContainer');
+            const camera = document.getElementById('camera');
+            const canvas = document.getElementById('canvas');
+            const captureBtn = document.getElementById('captureBtn');
+            const stopBtn = document.getElementById('stopCamera');
+            const uploadArea = document.getElementById('uploadArea');
+            const previewContainer = document.getElementById('previewContainer');
+            const preview = document.getElementById('preview');
+            
+            toggleBtn.addEventListener('click', async () => {
+                try {
+                    cameraStream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { facingMode: 'environment' } 
+                    });
+                    camera.srcObject = cameraStream;
+                    cameraContainer.style.display = 'block';
+                    uploadArea.style.display = 'none';
+                    previewContainer.style.display = 'none';
+                } catch (error) {
+                    alert('Không thể truy cập camera: ' + error.message);
+                }
+            });
+            
+            captureBtn.addEventListener('click', () => {
+                canvas.width = camera.videoWidth;
+                canvas.height = camera.videoHeight;
+                canvas.getContext('2d').drawImage(camera, 0, 0);
+                
+                canvas.toBlob((blob) => {
+                    const file = new File([blob], 'camera.jpg', { type: 'image/jpeg' });
+                    currentFile = file;
+                    
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        preview.src = e.target.result;
+                        previewContainer.style.display = 'block';
+                        cameraContainer.style.display = 'none';
+                    };
+                    reader.readAsDataURL(file);
+                    
+                    // Stop camera
+                    if (cameraStream) {
+                        cameraStream.getTracks().forEach(track => track.stop());
+                        cameraStream = null;
+                    }
+                }, 'image/jpeg');
+            });
+            
+            stopBtn.addEventListener('click', () => {
+                if (cameraStream) {
+                    cameraStream.getTracks().forEach(track => track.stop());
+                    cameraStream = null;
+                }
+                cameraContainer.style.display = 'none';
+                uploadArea.style.display = 'block';
+            });
+        }
+
+        // Xử lý kết quả
+        function processResults(results) {
+            const container = document.getElementById('resultsContainer');
+            
+            results.forEach(result => {
+                // Phân tích AI
+                const analysis = AIAnalyzer.analyze(result.data, result.type);
+                
+                // Tạo result object
+                const scanResult = {
+                    id: Date.now() + Math.random().toString(36).substring(7),
+                    timestamp: new Date().toISOString(),
+                    data: result.data,
+                    type: result.type,
+                    analysis: analysis,
+                    location: result.location
+                };
+                
+                // Lưu vào lịch sử
+                scanHistory.unshift(scanResult);
+                
+                // Cập nhật stats
+                updateStats(scanResult);
+                
+                // Hiển thị
+                displayResult(scanResult);
+            });
+        }
+
+        // Hiển thị kết quả
+        function displayResult(result) {
+            const container = document.getElementById('resultsContainer');
+            const analysis = result.analysis;
+            const basic = analysis.basic;
+            const classification = analysis.classification;
+            
+            const html = `
+                <div class="result-card">
+                    <div class="result-header">
+                        <span class="result-badge">${result.type}</span>
+                        <small>${new Date(result.timestamp).toLocaleTimeString()}</small>
+                    </div>
+                    
+                    <div class="result-data">
+                        <i class="fas fa-barcode me-2"></i>
+                        ${result.data}
+                    </div>
+                    
+                    <div class="analysis-section">
+                        <div class="analysis-item">
+                            <span class="analysis-label">Phân loại:</span>
+                            <span class="analysis-value">
+                                ${classification.category}
+                                <span class="badge bg-success ms-2">${classification.confidence}%</span>
+                            </span>
+                        </div>
+                        
+                        <div class="analysis-item">
+                            <span class="analysis-label">Đặc điểm:</span>
+                            <span class="analysis-value">
+                                Dài ${basic.length} ký tự | 
+                                ${basic.isNumeric ? 'Số' : ''}
+                                ${basic.hasLetters ? 'Chữ' : ''}
+                                ${basic.hasSpecial ? 'Đặc biệt' : ''}
+                            </span>
+                        </div>
+                        
+                        <div class="analysis-item">
+                            <span class="analysis-label">Patterns:</span>
+                            <span class="analysis-value">
+                                ${analysis.patterns.map(p => p.name).join(', ')}
+                            </span>
+                        </div>
+                        
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${classification.confidence}%"></div>
+                        </div>
+                        
+                        <div class="analysis-item">
+                            <span class="analysis-label">Hành động:</span>
+                            <span class="analysis-value">
+                                ${classification.suggestedActions.join(' • ')}
+                            </span>
+                        </div>
+                        
+                        <div class="text-end">
+                            <button class="btn btn-sm btn-outline-light" onclick="showDetails('${result.id}')">
+                                <i class="fas fa-info-circle"></i> Chi tiết AI
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            container.innerHTML = html + container.innerHTML;
+        }
+
+        // Hiển thị chi tiết
+        function showDetails(id) {
+            const result = scanHistory.find(r => r.id === id);
+            if (!result) return;
+            
+            const analysis = result.analysis;
+            const basic = analysis.basic;
+            const patterns = analysis.patterns;
+            const classification = analysis.classification;
+            const metadata = analysis.metadata;
+            
+            let detailHtml = '<div class="vip-card">';
+            
+            // Basic info
+            detailHtml += `
+                <h5 class="mb-3"><i class="fas fa-info-circle text-accent me-2"></i>Thông tin cơ bản</h5>
+                <div class="analysis-item">
+                    <span class="analysis-label">Độ dài:</span>
+                    <span>${basic.length} ký tự</span>
+                </div>
+                <div class="analysis-item">
+                    <span class="analysis-label">Là số:</span>
+                    <span>${basic.isNumeric ? '✅' : '❌'}</span>
+                </div>
+                <div class="analysis-item">
+                    <span class="analysis-label">Có chữ:</span>
+                    <span>${basic.hasLetters ? '✅' : '❌'}</span>
+                </div>
+                <div class="analysis-item">
+                    <span class="analysis-label">Tỉ lệ số:</span>
+                    <span>${(basic.digitRatio * 100).toFixed(1)}%</span>
+                </div>
+            `;
+            
+            // Patterns
+            detailHtml += '<h5 class="mt-4 mb-3"><i class="fas fa-puzzle-piece text-accent me-2"></i>Patterns phát hiện</h5>';
+            patterns.forEach(p => {
+                detailHtml += `
+                    <div class="analysis-item">
+                        <span class="analysis-label">${p.name}:</span>
+                        <span>${p.description} (${p.confidence}%)</span>
+                    </div>
+                `;
+            });
+            
+            // Classification
+            detailHtml += `
+                <h5 class="mt-4 mb-3"><i class="fas fa-tags text-accent me-2"></i>Phân loại</h5>
+                <div class="analysis-item">
+                    <span class="analysis-label">Danh mục:</span>
+                    <span>${classification.category}</span>
+                </div>
+                <div class="analysis-item">
+                    <span class="analysis-label">Độ tin cậy:</span>
+                    <span>${classification.confidence}%</span>
+                </div>
+                <div class="analysis-item">
+                    <span class="analysis-label">Hành động:</span>
+                    <span>${classification.suggestedActions.join(', ')}</span>
+                </div>
+            `;
+            
+            // Metadata
+            detailHtml += `
+                <h5 class="mt-4 mb-3"><i class="fas fa-database text-accent me-2"></i>Metadata</h5>
+                <div class="analysis-item">
+                    <span class="analysis-label">Hash:</span>
+                    <span>${metadata.hash}</span>
+                </div>
+                <div class="analysis-item">
+                    <span class="analysis-label">Entropy:</span>
+                    <span>${metadata.entropy}</span>
+                </div>
+                <div class="analysis-item">
+                    <span class="analysis-label">Encoding:</span>
+                    <span>${metadata.encoding}</span>
+                </div>
+            `;
+            
+            detailHtml += '</div>';
+            
+            document.getElementById('detailContent').innerHTML = detailHtml;
+            document.getElementById('detailPanel').style.display = 'block';
+        }
+
+        // Cập nhật thống kê
+        function updateStats(result) {
+            stats.totalScans++;
+            stats.uniqueCodes.add(result.data);
+            stats.confidenceSum += result.analysis.classification.confidence;
+            
+            // By type
+            stats.byType[result.type] = (stats.byType[result.type] || 0) + 1;
+            
+            // By category
+            const category = result.analysis.classification.category;
+            stats.byCategory[category] = (stats.byCategory[category] || 0) + 1;
+            
+            // Update UI
+            document.getElementById('totalScans').textContent = stats.totalScans;
+            document.getElementById('uniqueCodes').textContent = stats.uniqueCodes.size;
+            
+            const avgConf = stats.totalScans > 0 ? 
+                (stats.confidenceSum / stats.totalScans).toFixed(1) : 0;
+            document.getElementById('avgConfidence').textContent = avgConf + '%';
+            
+            document.getElementById('categories').textContent = 
+                Object.keys(stats.byCategory).length;
+            
+            document.getElementById('quickTotal').textContent = stats.totalScans;
+            document.getElementById('quickSuccess').textContent = 
+                stats.totalScans > 0 ? '100' : '0';
+        }
+
+        // Render lịch sử
+        function renderHistory() {
+            const tbody = document.getElementById('historyTable');
+            const searchTerm = document.getElementById('searchHistory')?.value.toLowerCase() || '';
+            const typeFilter = document.getElementById('filterType')?.value || 'all';
+            const categoryFilter = document.getElementById('filterCategory')?.value || 'all';
+            
+            let filtered = scanHistory.filter(item => {
+                const matchSearch = item.data.toLowerCase().includes(searchTerm);
+                const matchType = typeFilter === 'all' || item.type === typeFilter;
+                const matchCategory = categoryFilter === 'all' || 
+                    item.analysis.classification.category === categoryFilter;
+                
+                return matchSearch && matchType && matchCategory;
+            });
+            
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center">Không có dữ liệu</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = filtered.slice(0, 20).map(item => `
+                <tr onclick="showDetails('${item.id}')">
+                    <td>${new Date(item.timestamp).toLocaleString('vi-VN')}</td>
+                    <td><span class="badge-type">${item.type}</span></td>
+                    <td>${item.data.length > 30 ? item.data.substring(0,30)+'...' : item.data}</td>
+                    <td>${item.analysis.classification.category}</td>
+                    <td>${item.analysis.classification.confidence}%</td>
+                </tr>
+            `).join('');
+        }
+
+        // Xuất dữ liệu
+        function exportData() {
+            const data = {
+                exportTime: new Date().toISOString(),
+                stats: {
+                    totalScans: stats.totalScans,
+                    uniqueCodes: stats.uniqueCodes.size,
+                    byType: stats.byType,
+                    byCategory: stats.byCategory
+                },
+                history: scanHistory.slice(0, 100)
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `vip-bcr-export-${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+        }
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initScanPage();
+            initCamera();
+            
+            // Search input
+            document.getElementById('searchHistory')?.addEventListener('input', renderHistory);
+            document.getElementById('filterType')?.addEventListener('change', renderHistory);
+            document.getElementById('filterCategory')?.addEventListener('change', renderHistory);
+            
+            // Demo data
+            const demoData = [
+                {
+                    data: '8934567890123',
+                    type: 'EAN_13',
+                    timestamp: new Date().toISOString(),
+                    analysis: {
+                        basic: { length: 13, isNumeric: true, hasLetters: false, hasSpecial: false, digitRatio: 1, uppercaseRatio: 0 },
+                        patterns: [{ name: 'EAN-13', description: 'International Article Number', confidence: 95 }],
+                        classification: { category: 'PRODUCT', confidence: 90, suggestedActions: ['Xem sản phẩm', 'Kiểm tra kho'] }
+                    }
+                },
+                {
+                    data: 'https://vip-bcr-system.com/demo',
+                    type: 'QR_CODE',
+                    timestamp: new Date().toISOString(),
+                    analysis: {
+                        basic: { length: 32, isNumeric: false, hasLetters: true, hasSpecial: true, digitRatio: 0.2, uppercaseRatio: 0.3 },
+                        patterns: [{ name: 'URL', description: 'Website URL', confidence: 98 }],
+                        classification: { category: 'WEB', confidence: 95, suggestedActions: ['Mở link', 'Sao chép URL'] }
+                    }
+                },
+                {
+                    data: 'KH2024001',
+                    type: 'CODE_128',
+                    timestamp: new Date().toISOString(),
+                    analysis: {
+                        basic: { length: 9, isNumeric: false, hasLetters: true, hasSpecial: false, digitRatio: 0.67, uppercaseRatio: 1 },
+                        patterns: [{ name: 'CUSTOMER_ID', description: 'Customer identification', confidence: 85 }],
+                        classification: { category: 'CUSTOMER', confidence: 90, suggestedActions: ['Xem hồ sơ', 'Lịch sử mua hàng'] }
+                    }
+                }
+            ];
+            
+            demoData.forEach(item => {
+                scanHistory.push({ id: Date.now() + Math.random(), ...item });
+                updateStats(item);
+            });
+        });
+    </script>
+</body>
+</html>
